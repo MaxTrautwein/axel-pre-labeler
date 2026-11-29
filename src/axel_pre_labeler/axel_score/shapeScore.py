@@ -74,8 +74,8 @@ class ShapeScore(ScoreBase):
         dy = cy - radius - self.ground_level
         return np.exp(-0.5 * (dx / self.pos_sigma) ** 2 - 0.5 * (dy / self.height_sigma) ** 2)
 
-    def get_tune_parameters(self) -> list[tuple[str, float, float, float, float]]:
-        return [("pos_sigma", 0.01, 2, 2, 0.01), ("height_sigma", 0.005, 1, 3, 0.005)]
+    def get_tune_parameters(self) -> list[tuple[object, str, float, float, float, float]]:
+        return [(self, "pos_sigma", 0.01, 2, 2, 0.01), (self, "height_sigma", 0.005, 1, 3, 0.005)]
 
     def score_confidence(self) -> float:
         # Found as many contacts as there are axles, and no ground in the way of the lower outline

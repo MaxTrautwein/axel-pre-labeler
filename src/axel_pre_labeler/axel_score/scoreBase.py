@@ -28,7 +28,7 @@ class ScoreBase(ABC):
         pass
 
     @abstractmethod
-    def get_tune_parameters(self) -> list[tuple[str, float, float, float, float]]:
+    def get_tune_parameters(self) -> list[tuple[object ,str, float, float, float, float]]:
         pass
 
     @abstractmethod

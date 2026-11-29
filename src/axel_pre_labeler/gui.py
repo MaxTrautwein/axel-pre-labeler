@@ -7,7 +7,6 @@ from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QL
                              QListWidget, QDoubleSpinBox, QComboBox, QPushButton)
 from PyQt6.QtGui import QColor
 
-from axel_pre_labeler import LableCore
 from axel_pre_labeler.LableCore import LableCore
 from axel_pre_labeler.Model import PcdFile
 from axel_pre_labeler.axel_score.scoreBase import ScoreBase
@@ -107,12 +106,12 @@ def RunGui(core: LableCore, files: list[str]) -> None:
 
     # Live-tweakable LableCore parameters: (name, min, max, decimals, step)
     params = QHBoxLayout()
-    TuneParameters(core, params,update, [("cy", -10, 10, 3, 0.01),
-                                  ("cy_tol_step", 0.001, 1, 3, 0.005), ("radius", 0.01, 10, 3, 0.01),
-                                  ("thickness", 0.01, 1, 3, 0.01), ("start_offset", -10, 10, 3, 0.01)])
+    TuneParameters(core, params,update, [(core, "cy", -10, 10, 3, 0.01),
+                                  (core, "cy_tol_step", 0.001, 1, 3, 0.005), (core, "radius", 0.01, 10, 3, 0.01),
+                                  (core, "thickness", 0.01, 1, 3, 0.01), (core, "start_offset", -10, 10, 3, 0.01)])
 
     score_params = QHBoxLayout()
-    TuneParameters(core.score, score_params, update, core.score.get_tune_parameters())
+    TuneParameters(core, score_params, update, core.score.get_tune_parameters())
 
     score_box = QComboBox()
     score_box.addItems(ScoreBase.implementations)
@@ -122,7 +121,7 @@ def RunGui(core: LableCore, files: list[str]) -> None:
         core.score = ScoreBase.implementations[name](core)
         while score_params.count():
             score_params.takeAt(0).widget().deleteLater()
-        TuneParameters(core.score, score_params, update, core.score.get_tune_parameters())
+        TuneParameters(core, score_params, update, core.score.get_tune_parameters())
         on_file(file_box.currentIndex())  # reload: post_load_Calc + find_best_offset with the new score
 
     score_box.currentTextChanged.connect(on_score)
@@ -161,16 +160,16 @@ def RunGui(core: LableCore, files: list[str]) -> None:
     sys.exit(app.exec())
 
 
-def TuneParameters(core, params: QHBoxLayout,update , list: list[tuple[str, float, float, float, float]]):
-    for name, lo, hi, dec, st in list:
+def TuneParameters(core, params: QHBoxLayout,update , list: list[tuple[object, str, float, float, float, float]]):
+    for param_obj, name, lo, hi, dec, st in list:
         box = QDoubleSpinBox()
         box.setRange(lo, hi)
         box.setDecimals(dec)
         box.setSingleStep(st)
-        box.setValue(getattr(core, name))
+        box.setValue(getattr(param_obj, name))
 
         def on_change(v, name=name):
-            setattr(core, name, v)
+            setattr(param_obj, name, v)
             core.find_axels()
             core.find_lift_axels()
             update()

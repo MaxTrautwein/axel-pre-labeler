@@ -41,9 +41,6 @@ class LableCore:
         self.LoadedCorrectly: bool = True
 
         # TODO DensityScore needs a rework that now totally sucks
-        #self.score: ScoreBase = DensityScore(self)
-
-        #self.score: ScoreBase = ReflectScore(self)
 
         # If connfident Very good A Finding the X Offste
         # Suprisingly the Size seems alright morst of the times.

@@ -44,8 +44,8 @@ class DensityScore(ScoreBase):
 
         super().__init__(lableCore)
 
-    def get_tune_parameters(self) -> list[tuple[str, float, float, float, float]]:
-        return [("contrast_weight", 0, 100, 2, 0.1)]
+    def get_tune_parameters(self) -> list[tuple[object, str, float, float, float, float]]:
+        return [(self, "contrast_weight", 0, 100, 2, 0.1)]
 
     def score_circle(self, inside, inner, outer, radius: float, cx):
         # Edge contrast: ring just inside the radius vs ring just outside it, all in points/m²

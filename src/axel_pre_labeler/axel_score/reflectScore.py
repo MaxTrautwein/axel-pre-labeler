@@ -16,7 +16,6 @@ class ReflectScore(ScoreBase):
         rel_val = np.sum(self.LableCore.reflectivity) / len(self.LableCore.reflectivity)
         rel_val = np.clip(rel_val, 0, 200)
         conf = (1 - 9.0 ** (-rel_val / 100)) / (1 - 1 / 81)
-        print(f"conf {conf}")
         return conf
 
     def draw(self, ax):
@@ -57,5 +56,5 @@ class ReflectScore(ScoreBase):
     def post_load_Calc(self):
         pass
 
-    def get_tune_parameters(self) -> list[tuple[str, float, float, float, float]]:
-        return [("refl_threshold", 0, 255, 0, 5), ("high_penalty", 0, 100, 1, 0.5)]
+    def get_tune_parameters(self) -> list[tuple[object, str, float, float, float, float]]:
+        return [(self, "refl_threshold", 0, 255, 0, 5), (self, "high_penalty", 0, 100, 1, 0.5)]
