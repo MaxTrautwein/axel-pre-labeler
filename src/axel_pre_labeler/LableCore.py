@@ -6,6 +6,7 @@ from pypcd4 import PointCloud
 from axel_pre_labeler.axel_score.densityScore import DensityScore
 from axel_pre_labeler.axel_score.reflectScore import ReflectScore
 from axel_pre_labeler.axel_score.scoreBase import ScoreBase
+from axel_pre_labeler.axel_score.shapeReflectScore import ShapeReflectScore
 from axel_pre_labeler.axel_score.shapeScore import ShapeScore
 from axel_pre_labeler.exporter import DataExporter
 from axel_pre_labeler.Model import AxelMatch, AxelData, ModelStatistics, PcdFile
@@ -42,9 +43,7 @@ class LableCore:
 
         # TODO DensityScore needs a rework that now totally sucks
 
-        # If connfident Very good A Finding the X Offste
-        # Suprisingly the Size seems alright morst of the times.
-        self.score: ScoreBase = ShapeScore(self)
+        self.score: ScoreBase = ShapeReflectScore(self)
 
 
 
