@@ -13,7 +13,7 @@ class ReflectScore(ScoreBase):
         # The Reflection Score can Only work if there is a big enough of a difference between
         # Wheel and the rest of the car
         # TODO Seems to be overall to high for bad cars
-        rel_val = np.sum(self.LableCore.reflectivity) / len(self.LableCore.reflectivity)
+        rel_val = np.median(self.LableCore.reflectivity)
         rel_val = np.clip(rel_val, 0, 200)
         conf = (1 - 9.0 ** (-rel_val / 100)) / (1 - 1 / 81)
         return conf
@@ -25,6 +25,7 @@ class ReflectScore(ScoreBase):
     def __init__(self, lableCore: 'LableCore'):
         self.refl_threshold = 150.0  # below = rewarded, above = penalised
         self.high_penalty = 5.0      # weight of one high reflect point is -high_penalty
+        self.debug: list[str] = []
         super().__init__(lableCore)
 
     def _weight(self, refl):
@@ -58,3 +59,6 @@ class ReflectScore(ScoreBase):
 
     def get_tune_parameters(self) -> list[tuple[object, str, float, float, float, float]]:
         return [(self, "refl_threshold", 0, 255, 0, 5), (self, "high_penalty", 0, 100, 1, 0.5)]
+
+    def debug_info(self) -> list[str]:
+        return self.debug + [f"{type(self).__name__} Confidence: {self.score_confidence():.2f}"]

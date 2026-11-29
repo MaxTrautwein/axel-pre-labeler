@@ -31,6 +31,8 @@ class ShapeScore(ScoreBase):
         self.curve_y = np.empty(0)
         self.contacts = np.empty(0)
         self.ground_share = 0.0
+
+        self.debug: list[str] = []
         super().__init__(lableCore)
 
     def post_load_Calc(self):
@@ -66,7 +68,7 @@ class ShapeScore(ScoreBase):
         self.contacts = np.array([(a + e) / 2 for a, e in zip(starts, ends)
                                   if slope[(cx >= a - self.flank) & (cx <= a)].min(initial=0) <= -self.slope_min
                                   and slope[(cx >= e) & (cx <= e + self.flank)].max(initial=0) >= self.slope_min])
-        print(f"ground contacts: {np.round(self.contacts, 2)}; ground share: {self.ground_share:.2f}")
+        self.debug = [f"ground contacts: {np.round(self.contacts, 2)}; ground share: {self.ground_share:.2f}"]
 
     def scores(self, cxs: list[int | float], cy, radius: np.float64):
         # Distance of the circle bottom to the nearest contact, 0 everywhere if there is none
@@ -86,3 +88,6 @@ class ShapeScore(ScoreBase):
         ax.plot(self.curve_x, self.curve_y, color="red", label="lower curve")
         ax.scatter(self.contacts, np.full(len(self.contacts), self.ground_level), color="red", marker="^", s=80,
                    label=f"ground contacts (ground share {self.ground_share:.2f})")
+
+    def debug_info(self) -> list[str]:
+        return self.debug + [f"{type(self).__name__} Confidence: {self.score_confidence():.2f}"]

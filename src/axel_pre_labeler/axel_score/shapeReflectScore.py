@@ -38,3 +38,9 @@ class ShapeReflectScore(ScoreBase):
     def draw(self, ax):
         self.shape.draw(ax)
         self.reflect.draw(ax)
+
+    def debug_info(self) -> list[str]:
+        debug: list[str] = [f"{type(self).__name__} Confidence: {self.score_confidence():.2f}"]
+        debug.extend(self.shape.debug_info())
+        debug.extend(self.reflect.debug_info())
+        return debug

@@ -39,3 +39,7 @@ class ScoreBase(ABC):
     def draw(self, ax):
         # Extras of this score on the plot (matplotlib axes)
         pass
+
+    @abstractmethod
+    def debug_info(self) -> list[str]:
+        pass

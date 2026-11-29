@@ -41,7 +41,7 @@ class DensityScore(ScoreBase):
     def __init__(self, lableCore: 'LableCore'):
         self.contrast_weight = 1.0 # higher = edge contrast counts more
         self.statistics: ModelStatistics = ModelStatistics(0, np.zeros(2), np.zeros(2))
-
+        self.debug: list[str] = []
         super().__init__(lableCore)
 
     def get_tune_parameters(self) -> list[tuple[object, str, float, float, float, float]]:
@@ -75,5 +75,8 @@ class DensityScore(ScoreBase):
                                      range=(self.LableCore.x.min(), self.LableCore.x.max()))
         density = counts / ((edges[1] - edges[0]) * searchHeight)
 
-        print(f"count: {count}; density per bin: {np.round(density, 1)} points/m²")
+        self.debug = [f"count: {count}; density per bin: {np.round(density, 1)} points/m²"]
         self.statistics = ModelStatistics(count, edges, np.concatenate(([0], np.cumsum(density))))
+
+    def debug_info(self) -> list[str]:
+        return self.debug + [f"{type(self).__name__} Confidence: {self.score_confidence():.2f}"]
