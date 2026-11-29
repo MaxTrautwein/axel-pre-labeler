@@ -71,8 +71,7 @@ class LableCore:
             self.LoadedCorrectly = False
         else:
             self.score.post_load_Calc()
-            conf = self.score.score_confidence()
-            print(f"Confidence: {conf}")
+
             self.find_best_offset()
             self.find_axels()
 
