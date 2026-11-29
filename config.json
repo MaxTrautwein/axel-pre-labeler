@@ -1,0 +1,9 @@
+{
+  "input": {
+    "path": "/Path/To/Input",
+    "count": 100
+  },
+  "output": {
+    "path": "/Path/To/Output"
+  }
+}
