@@ -8,9 +8,16 @@ if TYPE_CHECKING:
 
 
 class ScoreBase(ABC):
+    implementations: dict[str ,'ScoreBase'] = {}
+
     def __init__(self, lableCore: 'LableCore'):
         self.LableCore = lableCore
         pass
+
+    def __init_subclass__(cls,  **kwargs):
+        super().__init_subclass__()
+        ScoreBase.implementations[cls.__name__] = cls
+
 
     @abstractmethod
     def scores(self, cxs: list[int | float] , cy, radius: np.float64):
