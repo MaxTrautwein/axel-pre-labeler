@@ -16,12 +16,22 @@ class ShapeReflectScore(ScoreBase):
         self.shape_w = 10
 
 
+    def sigmoid(self, data):
+        return 1 / (1 + (np.exp((-data))))
 
     def scores(self, cxs: list[int | float], cy, radius: np.float64):
-        reflect = self.reflect.scores(cxs, cy, radius) * self.reflect.score_confidence()
-        shape = self.shape.scores(cxs, cy, radius) * self.shape.score_confidence()
+        reflect = self.reflect.scores(cxs, cy, radius)
+        shape = self.shape.scores(cxs, cy, radius)
 
-        return reflect + shape * self.shape_w
+        reflect_conf = self.reflect.score_confidence()
+        shape_conf = self.shape.score_confidence()
+
+        # TODO sigmoid works quite well but it can mess with the reflect score due to precision errors
+        # TODO add a real fix
+        if shape_conf <= 0.00000001:
+            return reflect
+
+        return self.sigmoid(reflect) * reflect_conf + self.sigmoid(shape) * shape_conf * self.shape_w
 
     def post_load_Calc(self):
         self.reflect.post_load_Calc()
