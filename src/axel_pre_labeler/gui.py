@@ -10,6 +10,7 @@ from PyQt6.QtGui import QColor
 from axel_pre_labeler import LableCore
 from axel_pre_labeler.LableCore import LableCore
 from axel_pre_labeler.Model import PcdFile
+from axel_pre_labeler.axel_score.scoreBase import ScoreBase
 
 
 def redraw(core: LableCore, ax,
@@ -110,8 +111,26 @@ def RunGui(core: LableCore, files: list[str]) -> None:
                                   ("cy_tol_step", 0.001, 1, 3, 0.005), ("radius", 0.01, 10, 3, 0.01),
                                   ("thickness", 0.01, 1, 3, 0.01), ("start_offset", -10, 10, 3, 0.01)])
 
-    TuneParameters(core.score , params,update, core.score.get_tune_parameters())
+    score_params = QHBoxLayout()
+    TuneParameters(core.score, score_params, update, core.score.get_tune_parameters())
 
+    score_box = QComboBox()
+    score_box.addItems(ScoreBase.implementations)
+    score_box.setCurrentText(type(core.score).__name__)
+
+    def on_score(name):
+        core.score = ScoreBase.implementations[name](core)
+        while score_params.count():
+            score_params.takeAt(0).widget().deleteLater()
+        TuneParameters(core.score, score_params, update, core.score.get_tune_parameters())
+        on_file(file_box.currentIndex())  # reload: post_load_Calc + find_best_offset with the new score
+
+    score_box.currentTextChanged.connect(on_score)
+
+    file_row = QHBoxLayout()
+    file_row.addWidget(file_box, 1)
+    file_row.addWidget(QLabel("score"))
+    file_row.addWidget(score_box)
 
     controls = QHBoxLayout()
     controls.addWidget(overlap)
@@ -131,10 +150,11 @@ def RunGui(core: LableCore, files: list[str]) -> None:
     window = QWidget()
     layout = QVBoxLayout(window)
     layout.addWidget(NavigationToolbar2QT(canvas, window))
-    layout.addWidget(file_box)
+    layout.addLayout(file_row)
     layout.addLayout(plot_row)
     layout.addLayout(controls)
     layout.addLayout(params)
+    layout.addLayout(score_params)
 
     update()
     window.show()
