@@ -51,6 +51,10 @@ def redraw(core: LableCore, ax,
         ax.add_patch(patches.Circle((custom_cx, custom_cy), core.radius, fill=False, ls="--", color="red"))
 
     core.score.draw(ax)
+    if core.LoadedCorrectly:
+        for line in core.score.debug_info():
+            info.addItem(line)
+            info.item(info.count() - 1).setForeground(QColor("gray"))
     ax.legend()
     ax.set_aspect("equal")
     ax.grid(True)
