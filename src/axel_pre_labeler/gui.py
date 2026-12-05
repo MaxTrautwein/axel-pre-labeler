@@ -48,7 +48,7 @@ def redraw(core: LableCore, ax,
 
     if custom_cx is not None:
         border, inside = core.circle_helper(custom_cx, custom_cy)
-        score = core.score.scores([custom_cx], custom_cy, core.radius).sum()
+        score = core.score.scores([custom_cx], custom_cy, np.float64(core.radius)).sum()
         info.insertItem(0, f"custom  cx={custom_cx:.3f}  cy={custom_cy:.3f}  score={score}  inside={inside.sum()}  border={border.sum()}")
         ax.scatter(core.x[inside], core.y[inside], color="purple", s=overlay_point_size, label="custom inside")
         ax.scatter(core.x[border], core.y[border], color="red", s=overlay_point_size, label="custom border")
