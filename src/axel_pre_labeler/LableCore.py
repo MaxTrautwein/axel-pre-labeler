@@ -106,24 +106,10 @@ class LableCore:
             if not len(cand):
                 break
             _, cx, cy, r = cand[np.argmax(cand[:, 0])]
-            border, inside = self.circle_helper(cx, cy, r)
             score = self.score.scores([cx], cy, np.float64(r)).sum()
-            self.liftAxels.append(AxelMatch(score, cx, cy, r, border, inside))
+            self.liftAxels.append(AxelMatch(score, cx, cy, r))
             cand = cand[np.hypot(cand[:, 1] - cx, cand[:, 2] - cy) >= cand[:, 3] + r]
 
-
-    def circle_helper(self, cx, cy, radius = None):
-        if radius is None:
-            radius = self.radius
-
-        dist = np.hypot(self.x - cx, self.y - cy)
-        thickness = self.thickness
-
-        inside = dist < radius
-        border = (dist >= radius) & (dist <= radius + thickness)  # outer ring
-        inner = (inside & (dist >= radius - thickness)).sum()
-
-        return border, inside
 
     def find_best_offset(self) -> None:
         cys = np.arange(self.cy_min, self.cy_max, self.cy_tol_step)
@@ -159,10 +145,9 @@ class LableCore:
         cx = self.x.max() + offset
         for s in self.axel_data.spacing_in_meters():
             cx -= s
-            border, inside = self.circle_helper(cx, cy, radius)
             score = self.score.scores([cx], cy, np.float64(radius)).sum()
 
-            axels.append(AxelMatch(score, cx, cy, radius, border, inside))
+            axels.append(AxelMatch(score, cx, cy, radius))
         return axels
 
     def best_axels(self, allow_overlap) -> list[AxelMatch]:

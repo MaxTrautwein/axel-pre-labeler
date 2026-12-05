@@ -11,8 +11,6 @@ class AxelMatch:
     cx: float
     cy: float
     radius: float
-    border: any
-    inside: any
 
 @dataclass
 class AxelData:

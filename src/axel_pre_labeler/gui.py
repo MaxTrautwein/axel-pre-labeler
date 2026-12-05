@@ -16,7 +16,7 @@ def redraw(core: LableCore, ax,
            fig, canvas, info: QListWidget, showOverlap: bool = False,
            custom_cx: float | None = None, custom_cy: float | None = None,
            refl_threshold: float = 200,
-           point_size: float = 36, overlay_point_size: float = 5,
+           point_size: float = 36,
            show_overlay: bool = True) -> None:
 
     best = core.best_axels(showOverlap)
@@ -33,26 +33,24 @@ def redraw(core: LableCore, ax,
         info.addItem(f"cy={best[0].cy:.3f}  sum={sum(a.score for a in best)}")
     first = True
     for i, axel in enumerate(best, 1):
-        info.addItem(f"#{i}  cx={axel.cx:.3f}  cy={axel.cy:.3f}  score={axel.score}  inside={axel.inside.sum()}  border={axel.border.sum()}")
+        info.addItem(f"#{i}  cx={axel.cx:.3f}  cy={axel.cy:.3f}  score={axel.score}")
         if show_overlay:
-            ax.scatter(core.x[axel.inside], core.y[axel.inside], color="green", s=overlay_point_size, label="inside" if first else None)
-            ax.scatter(core.x[axel.border], core.y[axel.border], color="orange", s=overlay_point_size, label="border" if first else None)
+            ax.add_patch(patches.Circle((axel.cx, axel.cy), axel.radius, fill=False, color="green",
+                                        label="axel" if first else None))
         first = False
 
     for i, axel in enumerate(core.liftAxels, 1):
-        info.addItem(f"LIFT #{i}  cx={axel.cx:.3f}  cy={axel.cy:.3f}  r={axel.radius:.3f}  score={axel.score}  inside={axel.inside.sum()}  border={axel.border.sum()}")
+        info.addItem(f"LIFT #{i}  cx={axel.cx:.3f}  cy={axel.cy:.3f}  r={axel.radius:.3f}  score={axel.score}")
         info.item(info.count() - 1).setForeground(QColor("magenta"))
         if show_overlay:
-            ax.scatter(core.x[axel.inside], core.y[axel.inside], color="magenta", s=overlay_point_size, label="lift inside" if i == 1 else None)
-            ax.scatter(core.x[axel.border], core.y[axel.border], color="black", s=overlay_point_size, label="lift border" if i == 1 else None)
+            ax.add_patch(patches.Circle((axel.cx, axel.cy), axel.radius, fill=False, color="magenta",
+                                        label="lift axel" if i == 1 else None))
 
     if custom_cx is not None:
-        border, inside = core.circle_helper(custom_cx, custom_cy)
         score = core.score.scores([custom_cx], custom_cy, np.float64(core.radius)).sum()
-        info.insertItem(0, f"custom  cx={custom_cx:.3f}  cy={custom_cy:.3f}  score={score}  inside={inside.sum()}  border={border.sum()}")
-        ax.scatter(core.x[inside], core.y[inside], color="purple", s=overlay_point_size, label="custom inside")
-        ax.scatter(core.x[border], core.y[border], color="red", s=overlay_point_size, label="custom border")
-        ax.add_patch(patches.Circle((custom_cx, custom_cy), core.radius, fill=False, ls="--", color="red"))
+        info.insertItem(0, f"custom  cx={custom_cx:.3f}  cy={custom_cy:.3f}  score={score}")
+        ax.add_patch(patches.Circle((custom_cx, custom_cy), core.radius, fill=False, ls="--", color="red",
+                                    label="custom"))
 
     if show_overlay:
         core.score.draw(ax)
@@ -67,7 +65,7 @@ def redraw(core: LableCore, ax,
     canvas.draw_idle()
 
 def RunGui(core: LableCore, files: list[str],
-           point_size: float = 36, overlay_point_size: float = 5) -> None:
+           point_size: float = 36) -> None:
     app = QApplication([])
     fig = Figure()
     ax = fig.add_subplot()
@@ -100,7 +98,7 @@ def RunGui(core: LableCore, files: list[str],
                             cx_spin.value() if custom.isChecked() else None,
                             cy_spin.value() if custom.isChecked() else None,
                             refl_spin.value(),
-                            point_size=point_size, overlay_point_size=overlay_point_size,
+                            point_size=point_size,
                             show_overlay=overlay.isChecked())
 
     def on_overlay():
