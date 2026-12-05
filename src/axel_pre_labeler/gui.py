@@ -15,39 +15,40 @@ from axel_pre_labeler.axel_score.scoreBase import ScoreBase
 def redraw(core: LableCore, ax,
            fig, canvas, info: QListWidget, showOverlap: bool = False,
            custom_cx: float | None = None, custom_cy: float | None = None,
-           refl_threshold: float = 200) -> None:
+           refl_threshold: float = 200,
+           point_size: float = 36, overlay_point_size: float = 5) -> None:
 
     best = core.best_axels(showOverlap)
 
     ax.clear()
     info.clear()
     high = core.reflectivity >= refl_threshold
-    ax.scatter(core.x[high], core.y[high], alpha=0.5)
+    ax.scatter(core.x[high], core.y[high], s=point_size, alpha=0.5)
     edges = np.linspace(0, refl_threshold, 5)
     for lo, hi, color in zip(edges, edges[1:], ["#252525", "#525252", "#7f7f7f", "#a8a8a8"]):
         low = (core.reflectivity >= lo) & (core.reflectivity < hi)
-        ax.scatter(core.x[low], core.y[low], color=color, alpha=0.5, label=f"refl {lo:.0f}-{hi:.0f}")
+        ax.scatter(core.x[low], core.y[low], color=color, s=point_size, alpha=0.5, label=f"refl {lo:.0f}-{hi:.0f}")
     if best:
         info.addItem(f"cy={best[0].cy:.3f}  sum={sum(a.score for a in best)}")
     first = True
     for i, axel in enumerate(best, 1):
         info.addItem(f"#{i}  cx={axel.cx:.3f}  cy={axel.cy:.3f}  score={axel.score}  inside={axel.inside.sum()}  border={axel.border.sum()}")
-        ax.scatter(core.x[axel.inside], core.y[axel.inside], color="green", s=5, label="inside" if first else None)
-        ax.scatter(core.x[axel.border], core.y[axel.border], color="orange", s=5, label="border" if first else None)
+        ax.scatter(core.x[axel.inside], core.y[axel.inside], color="green", s=overlay_point_size, label="inside" if first else None)
+        ax.scatter(core.x[axel.border], core.y[axel.border], color="orange", s=overlay_point_size, label="border" if first else None)
         first = False
 
     for i, axel in enumerate(core.liftAxels, 1):
         info.addItem(f"LIFT #{i}  cx={axel.cx:.3f}  cy={axel.cy:.3f}  r={axel.radius:.3f}  score={axel.score}  inside={axel.inside.sum()}  border={axel.border.sum()}")
         info.item(info.count() - 1).setForeground(QColor("magenta"))
-        ax.scatter(core.x[axel.inside], core.y[axel.inside], color="magenta", s=5, label="lift inside" if i == 1 else None)
-        ax.scatter(core.x[axel.border], core.y[axel.border], color="black", s=5, label="lift border" if i == 1 else None)
+        ax.scatter(core.x[axel.inside], core.y[axel.inside], color="magenta", s=overlay_point_size, label="lift inside" if i == 1 else None)
+        ax.scatter(core.x[axel.border], core.y[axel.border], color="black", s=overlay_point_size, label="lift border" if i == 1 else None)
 
     if custom_cx is not None:
         border, inside = core.circle_helper(custom_cx, custom_cy)
         score = core.score.scores([custom_cx], custom_cy, core.radius).sum()
         info.insertItem(0, f"custom  cx={custom_cx:.3f}  cy={custom_cy:.3f}  score={score}  inside={inside.sum()}  border={border.sum()}")
-        ax.scatter(core.x[inside], core.y[inside], color="purple", s=5, label="custom inside")
-        ax.scatter(core.x[border], core.y[border], color="red", s=5, label="custom border")
+        ax.scatter(core.x[inside], core.y[inside], color="purple", s=overlay_point_size, label="custom inside")
+        ax.scatter(core.x[border], core.y[border], color="red", s=overlay_point_size, label="custom border")
         ax.add_patch(patches.Circle((custom_cx, custom_cy), core.radius, fill=False, ls="--", color="red"))
 
     core.score.draw(ax)
@@ -61,7 +62,8 @@ def redraw(core: LableCore, ax,
     fig.tight_layout()
     canvas.draw_idle()
 
-def RunGui(core: LableCore, files: list[str]) -> None:
+def RunGui(core: LableCore, files: list[str],
+           point_size: float = 36, overlay_point_size: float = 5) -> None:
     app = QApplication([])
     fig = Figure()
     ax = fig.add_subplot()
@@ -91,7 +93,8 @@ def RunGui(core: LableCore, files: list[str]) -> None:
     update = lambda: redraw(core, ax, fig, canvas, info, overlap.isChecked(),
                             cx_spin.value() if custom.isChecked() else None,
                             cy_spin.value() if custom.isChecked() else None,
-                            refl_spin.value())
+                            refl_spin.value(),
+                            point_size=point_size, overlay_point_size=overlay_point_size)
     refl_spin.valueChanged.connect(update)
     overlap.toggled.connect(update)
     custom.toggled.connect(update)

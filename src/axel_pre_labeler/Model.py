@@ -54,9 +54,10 @@ class PcdFile:
         splits = path.split("/")
         filename = splits[-1]
         parent_folder = splits[-2]
-        if filename.startswith("frame_"):
+        if filename.startswith("frame_") or filename == "selected_frames.pcd":
             vehicle_id = parent_folder
+            transform_json = "/".join(splits[:-1]) + "/transform.json"
         else:
             vehicle_id = filename.replace(".pcd","")
-        transform_json = os.path.splitext(path)[0] + ".transform.json"
+            transform_json = os.path.splitext(path)[0] + ".transform.json"
         return cls(path, vehicle_id, transform_json)
