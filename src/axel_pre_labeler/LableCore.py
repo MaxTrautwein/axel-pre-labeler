@@ -28,8 +28,6 @@ class LableCore:
         self.radius_min = 0.3
         self.radius_max = 0.67
         self.radius_step = 0.01
-        #self.thickness_fact =0.1
-        self.thickness = 0.08
         self.liftAxels_conf_gate = 30
 
         self.axel_data: AxelData | None = AxelData([],0,"")

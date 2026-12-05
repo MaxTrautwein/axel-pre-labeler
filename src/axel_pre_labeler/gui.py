@@ -130,7 +130,7 @@ def RunGui(core: LableCore, files: list[str],
     params = QHBoxLayout()
     TuneParameters(core, params,update, [(core, "cy", -10, 10, 3, 0.01),
                                   (core, "cy_tol_step", 0.001, 1, 3, 0.005), (core, "radius", 0.01, 10, 3, 0.01),
-                                  (core, "thickness", 0.01, 1, 3, 0.01), (core, "start_offset", -10, 10, 3, 0.01)])
+                                  (core, "start_offset", -10, 10, 3, 0.01)])
 
     score_params = QHBoxLayout()
     TuneParameters(core, score_params, update, core.score.get_tune_parameters())
