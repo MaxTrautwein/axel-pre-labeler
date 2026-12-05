@@ -16,7 +16,8 @@ def redraw(core: LableCore, ax,
            fig, canvas, info: QListWidget, showOverlap: bool = False,
            custom_cx: float | None = None, custom_cy: float | None = None,
            refl_threshold: float = 200,
-           point_size: float = 36, overlay_point_size: float = 5) -> None:
+           point_size: float = 36, overlay_point_size: float = 5,
+           show_overlay: bool = True) -> None:
 
     best = core.best_axels(showOverlap)
 
@@ -33,15 +34,17 @@ def redraw(core: LableCore, ax,
     first = True
     for i, axel in enumerate(best, 1):
         info.addItem(f"#{i}  cx={axel.cx:.3f}  cy={axel.cy:.3f}  score={axel.score}  inside={axel.inside.sum()}  border={axel.border.sum()}")
-        ax.scatter(core.x[axel.inside], core.y[axel.inside], color="green", s=overlay_point_size, label="inside" if first else None)
-        ax.scatter(core.x[axel.border], core.y[axel.border], color="orange", s=overlay_point_size, label="border" if first else None)
+        if show_overlay:
+            ax.scatter(core.x[axel.inside], core.y[axel.inside], color="green", s=overlay_point_size, label="inside" if first else None)
+            ax.scatter(core.x[axel.border], core.y[axel.border], color="orange", s=overlay_point_size, label="border" if first else None)
         first = False
 
     for i, axel in enumerate(core.liftAxels, 1):
         info.addItem(f"LIFT #{i}  cx={axel.cx:.3f}  cy={axel.cy:.3f}  r={axel.radius:.3f}  score={axel.score}  inside={axel.inside.sum()}  border={axel.border.sum()}")
         info.item(info.count() - 1).setForeground(QColor("magenta"))
-        ax.scatter(core.x[axel.inside], core.y[axel.inside], color="magenta", s=overlay_point_size, label="lift inside" if i == 1 else None)
-        ax.scatter(core.x[axel.border], core.y[axel.border], color="black", s=overlay_point_size, label="lift border" if i == 1 else None)
+        if show_overlay:
+            ax.scatter(core.x[axel.inside], core.y[axel.inside], color="magenta", s=overlay_point_size, label="lift inside" if i == 1 else None)
+            ax.scatter(core.x[axel.border], core.y[axel.border], color="black", s=overlay_point_size, label="lift border" if i == 1 else None)
 
     if custom_cx is not None:
         border, inside = core.circle_helper(custom_cx, custom_cy)
@@ -51,7 +54,8 @@ def redraw(core: LableCore, ax,
         ax.scatter(core.x[border], core.y[border], color="red", s=overlay_point_size, label="custom border")
         ax.add_patch(patches.Circle((custom_cx, custom_cy), core.radius, fill=False, ls="--", color="red"))
 
-    core.score.draw(ax)
+    if show_overlay:
+        core.score.draw(ax)
     if core.LoadedCorrectly:
         for line in core.score.debug_info():
             info.addItem(line)
@@ -69,6 +73,8 @@ def RunGui(core: LableCore, files: list[str],
     ax = fig.add_subplot()
     canvas = FigureCanvasQTAgg(fig)
     overlap = QCheckBox("showOverlap")
+    overlay = QCheckBox("show overlay")
+    overlay.setChecked(True)
 
     custom = QCheckBox("custom cx/cy")
     cx_spin = QDoubleSpinBox()
@@ -94,7 +100,18 @@ def RunGui(core: LableCore, files: list[str],
                             cx_spin.value() if custom.isChecked() else None,
                             cy_spin.value() if custom.isChecked() else None,
                             refl_spin.value(),
-                            point_size=point_size, overlay_point_size=overlay_point_size)
+                            point_size=point_size, overlay_point_size=overlay_point_size,
+                            show_overlay=overlay.isChecked())
+
+    def on_overlay():
+        # redraw() clears the axes, which resets the zoom: keep the current view while toggling.
+        xlim, ylim = ax.get_xlim(), ax.get_ylim()
+        update()
+        ax.set_xlim(xlim)
+        ax.set_ylim(ylim)
+        canvas.draw_idle()
+
+    overlay.toggled.connect(on_overlay)
     refl_spin.valueChanged.connect(update)
     overlap.toggled.connect(update)
     custom.toggled.connect(update)
@@ -139,6 +156,7 @@ def RunGui(core: LableCore, files: list[str],
     file_row.addWidget(score_box)
 
     controls = QHBoxLayout()
+    controls.addWidget(overlay)
     controls.addWidget(overlap)
     controls.addWidget(custom)
     controls.addWidget(cx_spin)
