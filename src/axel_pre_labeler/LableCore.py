@@ -79,7 +79,8 @@ class LableCore:
     def export(self) -> None:
         self.exporter.export(self.pcd_file, self.axels, self.liftAxels, self.axel_data,
                              {"cy": float(self.cy), "radius": float(self.radius),
-                              "offset": float(self.start_offset)})
+                              "offset": float(self.start_offset),
+                              "scoring":  type(self.score).__name__})
 
     def find_lift_axels(self):
         # Lifted wheels: above the regular cy, radius within 20% of the regular one, no overlap with any wheel
