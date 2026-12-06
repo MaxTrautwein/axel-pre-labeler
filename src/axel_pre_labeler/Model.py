@@ -46,16 +46,19 @@ class PcdFile:
     path: str
     vehicle_id: str
     transform_json: str
+    uses_sub_folder: bool
 
     @classmethod
     def from_path(cls, path: str) -> 'PcdFile':
         splits = path.split("/")
         filename = splits[-1]
         parent_folder = splits[-2]
+        uses_sub_folder = False
         if filename.startswith("frame_") or filename == "selected_frames.pcd":
             vehicle_id = parent_folder
             transform_json = "/".join(splits[:-1]) + "/transform.json"
+            uses_sub_folder = True
         else:
             vehicle_id = filename.replace(".pcd","")
             transform_json = os.path.splitext(path)[0] + ".transform.json"
-        return cls(path, vehicle_id, transform_json)
+        return cls(path, vehicle_id, transform_json, uses_sub_folder)
