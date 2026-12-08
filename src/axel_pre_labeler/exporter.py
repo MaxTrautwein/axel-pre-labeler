@@ -36,16 +36,15 @@ class DataExporter:
             "tool_meta": tool_meta,
         }
 
-        path = Path(self.output_path)
-        if pcd_file.uses_sub_folder:
-            path /= pcd_file.vehicle_id
-
-        path.mkdir(parents=True, exist_ok=True)
-
-        target = path / f"{pcd.stem}.prelabel.json"
-        tmp = path / f".{target.name}.tmp-{uuid.uuid4().hex}"
+        target = self.target_path(pcd_file)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp = target.parent / f".{target.name}.tmp-{uuid.uuid4().hex}"
         tmp.write_text(json.dumps(doc, indent=2))
         os.replace(tmp, target)
+
+    def target_path(self, pcd_file: PcdFile) -> Path:
+        path = self.output_path / pcd_file.vehicle_id if pcd_file.uses_sub_folder else self.output_path
+        return path / f"{Path(pcd_file.path).stem}.prelabel.json"
 
     @staticmethod
     def _axle(axel: AxelMatch, axle_type: str) -> dict:

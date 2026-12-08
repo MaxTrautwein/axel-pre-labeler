@@ -36,6 +36,8 @@ def main() -> None:
     parser.add_argument('--export', action='store_true')
     parser.add_argument('-j', '--jobs', type=int, default=None,
                         help='worker processes for --export (default: all cores)')
+    parser.add_argument('--skip-done', action='store_true',
+                        help='with --export: skip files whose prelabel.json already exists')
     args = parser.parse_args()
 
     conf = Config.load()
@@ -52,6 +54,10 @@ def main() -> None:
         jobs = [(f, None) for f in first_n_files(conf.input.path, count)]
         # CustomFusions
         jobs += [(f, DensityScore) for f in first_n_CustomFusions(conf.input.path, count)]
+        if args.skip_done:
+            # Exports are written atomically, so an existing target is a finished one
+            jobs = [(f, s) for f, s in jobs if not exp.target_path(PcdFile.from_path(f)).exists()]
+        print(f"{len(jobs)} files to export")
         with ProcessPoolExecutor(args.jobs) as pool:
             futures = [pool.submit(export_file, exp, f, score) for f, score in jobs]
             for fut in futures:
