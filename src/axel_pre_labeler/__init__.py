@@ -1,13 +1,14 @@
 import os
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 from itertools import islice
 
 from axel_pre_labeler.Config import Config
 from axel_pre_labeler.LableCore import LableCore
 from axel_pre_labeler.Model import PcdFile
 from axel_pre_labeler.axel_score.densityScore import DensityScore
+from axel_pre_labeler.axel_score.scoreBase import ScoreBase
 from axel_pre_labeler.exporter import DataExporter
-from axel_pre_labeler.gui import RunGui
 
 
 def first_n_files(path, n: int | None =50):
@@ -20,11 +21,21 @@ def first_n_CustomFusions(path, n: int | None =50):
         files = (sf.path + "/selected_frames.pcd" for sf in it if sf.is_dir())
         return list(islice(files, n))
 
+def export_file(exp: DataExporter, path: str, score_cls: type[ScoreBase] | None = None) -> None:
+    # Runs in a worker process; fresh LableCore per file since it keeps per-file state
+    core = LableCore(exp)
+    if score_cls is not None:
+        core.score = score_cls(core)
+    core.load_file(PcdFile.from_path(path))
+    core.export()
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         prog='Labeler',
         description='Label Axels')
     parser.add_argument('--export', action='store_true')
+    parser.add_argument('-j', '--jobs', type=int, default=None,
+                        help='worker processes for --export (default: all cores)')
     args = parser.parse_args()
 
     conf = Config.load()
@@ -36,22 +47,21 @@ def main() -> None:
         count = None
 
     exp = DataExporter(conf.output.path)
-    Label_Core = LableCore(exp)
 
     if args.export:
-        files = first_n_files(conf.input.path, count)
-        for file in files:
-            Label_Core.load_file(PcdFile.from_path(file))
-            Label_Core.export()
+        jobs = [(f, None) for f in first_n_files(conf.input.path, count)]
         # CustomFusions
-        files = first_n_CustomFusions(conf.input.path, count)
-        Label_Core.score = DensityScore(Label_Core)
-        for file in files:
-            Label_Core.load_file(PcdFile.from_path(file))
-            Label_Core.export()
+        jobs += [(f, DensityScore) for f in first_n_CustomFusions(conf.input.path, count)]
+        with ProcessPoolExecutor(args.jobs) as pool:
+            futures = [pool.submit(export_file, exp, f, score) for f, score in jobs]
+            for fut in futures:
+                fut.result()  # re-raises a worker's exception here
 
     else:
         # GUI Run
+        from axel_pre_labeler.gui import RunGui
+
+        Label_Core = LableCore(exp)
         files = first_n_files(conf.input.path, count)
         # files = first_n_CustomFusions(conf.input.path, count)
 
