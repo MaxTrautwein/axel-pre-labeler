@@ -14,6 +14,7 @@ class ShapeReflectScore(ScoreBase):
         self.reflect = ReflectScore(lableCore)
         self.shape = ShapeScore(lableCore)
         self.shape_w = 10
+        self.reflect_scale = 100.0  # points/m² mapped to sigmoid input 1; 1 = off (old unscaled behaviour)
 
 
     def sigmoid(self, data):
@@ -26,12 +27,13 @@ class ShapeReflectScore(ScoreBase):
         reflect_conf = self.reflect.score_confidence()
         shape_conf = self.shape.score_confidence()
 
-        # TODO sigmoid works quite well but it can mess with the reflect score due to precision errors
-        # TODO add a real fix
         if shape_conf <= 0.00000001:
             return reflect
 
-        return self.sigmoid(reflect) * reflect_conf + self.sigmoid(shape) * shape_conf * self.shape_w
+        # reflect is in points/m² and saturates the sigmoid (exactly 1.0 above ~37), reflect_scale brings it into range
+        # TODO calibrate reflect_scale on real wheel densities
+        return (self.sigmoid(reflect / self.reflect_scale) * reflect_conf
+                + self.sigmoid(shape) * shape_conf * self.shape_w)
 
     def post_load_Calc(self):
         self.reflect.post_load_Calc()
@@ -40,6 +42,7 @@ class ShapeReflectScore(ScoreBase):
     def get_tune_parameters(self) -> list[tuple[object, str, float, float, float, float]]:
         ret = self.reflect.get_tune_parameters()
         ret.extend(self.shape.get_tune_parameters())
+        ret.append((self, "reflect_scale", 1, 10000, 0, 10))
         return ret
 
     def score_confidence(self) -> float:

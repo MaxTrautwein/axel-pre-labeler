@@ -11,8 +11,8 @@ if TYPE_CHECKING:
 
 class ShapeScore(ScoreBase):
     # Wheels touch the ground: the lower outline of the vehicle comes down to the ground there.
-    # A circle scores by how well its bottom (cx, cy - radius) sits on such a contact.
-    # On its own it can't pick a radius, every r with cy = r fits.
+    # A circle scores by how well its bottom (cx, cy - radius) sits on such a contact, inside a band around the ground
+    # (tires sag, the leveled ground isn't exactly at 0). On its own it can't pick a radius or a height in that band.
 
     def __init__(self, lableCore: 'LableCore'):
         self.bin_width = 0.05       # m along x, the lowest point of every bin forms the lower outline
@@ -25,7 +25,9 @@ class ShapeScore(ScoreBase):
         self.flank = 0.5            # how far to look for the tire flanks next to a patch
         self.slope_min = 0.5        # a wheel needs a slope at least this steep on both sides
         self.pos_sigma = 0.1        # m, score drop when cx misses a contact
-        self.height_sigma = 0.03    # m, score drop when the circle bottom misses the ground
+        self.bottom_min = -0.079    # m, lowest circle bottom (cy - r) that still scores fully (q25 Pkw of accepted labels)
+        self.bottom_max = 0.0       # m, highest circle bottom that scores fully
+        self.height_sigma = 0.03    # m, score drop once the circle bottom leaves [bottom_min, bottom_max]
 
         self.curve_x = np.empty(0)
         self.curve_y = np.empty(0)
@@ -74,10 +76,12 @@ class ShapeScore(ScoreBase):
         # Distance of the circle bottom to the nearest contact, 0 everywhere if there is none
         dx = np.abs(np.asarray(cxs)[:, None] - self.contacts[None, :]).min(axis=1, initial=np.inf)
         dy = cy - radius - self.ground_level
+        dy = dy - np.clip(dy, self.bottom_min, self.bottom_max)  # distance outside the band, 0 inside
         return np.exp(-0.5 * (dx / self.pos_sigma) ** 2 - 0.5 * (dy / self.height_sigma) ** 2)
 
     def get_tune_parameters(self) -> list[tuple[object, str, float, float, float, float]]:
-        return [(self, "pos_sigma", 0.01, 2, 2, 0.01), (self, "height_sigma", 0.005, 1, 3, 0.005)]
+        return [(self, "pos_sigma", 0.01, 2, 2, 0.01), (self, "height_sigma", 0.005, 1, 3, 0.005),
+                (self, "bottom_min", -0.3, 0.0, 3, 0.005), (self, "bottom_max", -0.3, 0.1, 3, 0.005)]
 
     def score_confidence(self) -> float:
         # Found as many contacts as there are axles, and no ground in the way of the lower outline
