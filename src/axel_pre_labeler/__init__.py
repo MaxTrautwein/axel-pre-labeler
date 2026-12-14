@@ -1,4 +1,10 @@
 import os
+
+# One BLAS/OpenMP thread per process: parallelism comes from the export workers, and per-worker
+# thread pools (numpy and scipy each ship OpenBLAS) would oversubscribe the cores. Must run before numpy loads.
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 from itertools import islice
@@ -34,8 +40,9 @@ def main() -> None:
         prog='Labeler',
         description='Label Axels')
     parser.add_argument('--export', action='store_true')
-    parser.add_argument('-j', '--jobs', type=int, default=None,
-                        help='worker processes for --export (default: all cores)')
+    # sched_getaffinity, not cpu_count: on SLURM only the allocated cores, not the whole node
+    parser.add_argument('-j', '--jobs', type=int, default=len(os.sched_getaffinity(0)),
+                        help='worker processes for --export (default: cores available to this process)')
     parser.add_argument('--skip-done', action='store_true',
                         help='with --export: skip files whose prelabel.json already exists')
     args = parser.parse_args()
@@ -57,7 +64,7 @@ def main() -> None:
         if args.skip_done:
             # Exports are written atomically, so an existing target is a finished one
             jobs = [(f, s) for f, s in jobs if not exp.target_path(PcdFile.from_path(f)).exists()]
-        print(f"{len(jobs)} files to export")
+        print(f"{len(jobs)} files to export with {args.jobs} workers", flush=True)
         with ProcessPoolExecutor(args.jobs) as pool:
             futures = [pool.submit(export_file, exp, f, score) for f, score in jobs]
             for fut in futures:
